@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mapeamento de Processos · Falcon Hotéis</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --brand:#1B3A5C;--accent:#2563EB;--accent-l:#EFF6FF;--accent-t:#BFDBFE;
+  --success:#059669;--success-l:#ECFDF5;--warn:#D97706;--warn-l:#FFFBEB;
+  --danger:#DC2626;--danger-l:#FEF2F2;
+  --g0:#FFFFFF;--g1:#F8FAFC;--g2:#F1F5F9;--g3:#E2E8F0;--g4:#94A3B8;--g6:#475569;--g8:#1E293B;
+  --radius:10px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--g1);color:var(--g8);min-height:100vh;padding-bottom:3rem}
+.header{background:var(--brand);padding:1rem 1.25rem .85rem;display:flex;align-items:center;gap:.65rem}
+.header-icon{width:32px;height:32px;background:rgba(255,255,255,.15);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.header-icon svg{width:18px;height:18px;fill:#fff}
+.header-title{color:#fff;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.header-sub{color:rgba(255,255,255,.6);font-size:12px;margin-top:1px}
+.prog-wrap{background:var(--g3);height:3px}
+.prog-fill{height:3px;background:var(--accent);transition:width .4s ease}
+.container{max-width:480px;margin:0 auto;padding:1.25rem 1rem}
+.step{display:none}.step.active{display:block}
+.eyebrow{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem}
+h2{font-size:20px;font-weight:700;color:var(--g8);letter-spacing:-.02em;margin-bottom:.3rem;line-height:1.2}
+.sub{font-size:14px;color:var(--g6);line-height:1.55;margin-bottom:1.4rem}
+.field{margin-bottom:1rem}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--g6);margin-bottom:.35rem}
+.field input,.field select,.field textarea{width:100%;padding:.65rem .8rem;border:1.5px solid var(--g3);border-radius:var(--radius);font-size:15px;font-family:inherit;background:var(--g0);color:var(--g8);outline:none;transition:border-color .15s;-webkit-appearance:none;appearance:none}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394A3B8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .8rem center;padding-right:2.2rem}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.field textarea{resize:none;min-height:78px;line-height:1.5}
+.field input::placeholder,.field textarea::placeholder{color:var(--g4)}
+.btn{display:block;width:100%;padding:.75rem 1rem;font-size:15px;font-weight:600;font-family:inherit;border-radius:var(--radius);border:none;cursor:pointer;transition:opacity .15s,transform .1s;text-align:center}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{opacity:.92}
+.btn-ghost{background:transparent;color:var(--g6);border:1.5px solid var(--g3)}.btn-ghost:hover{background:var(--g2)}
+.btn-sm{padding:.5rem .9rem;font-size:13px;width:auto;display:inline-block}
+.btn-row{display:flex;gap:.6rem;margin-top:.25rem}
+.card{background:var(--g0);border:1.5px solid var(--g3);border-radius:var(--radius);padding:1rem 1.1rem;margin-bottom:.65rem;position:relative}
+.card-title{font-size:14px;font-weight:600;margin-bottom:.2rem}
+.card-sub{font-size:12px;color:var(--g4)}
+.card-remove{position:absolute;top:.75rem;right:.9rem;background:none;border:none;cursor:pointer;color:var(--g4);font-size:20px;line-height:1;padding:0;transition:color .15s}
+.card-remove:hover{color:var(--danger)}
+.add-area{border:1.5px dashed var(--g3);border-radius:var(--radius);padding:.9rem 1rem;text-align:center;cursor:pointer;color:var(--g6);font-size:14px;font-weight:500;margin-bottom:1rem;transition:background .15s,border-color .15s}
+.add-area:hover{background:var(--g2);border-color:var(--accent-t)}
+.divider{height:1.5px;background:var(--g2);margin:1.25rem 0}
+.err{color:var(--danger);font-size:13px;margin-top:-.65rem;margin-bottom:.75rem;display:none}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:100;align-items:flex-end}
+.modal-overlay.open{display:flex}
+.modal{background:var(--g0);border-radius:16px 16px 0 0;padding:1.25rem 1rem 2rem;width:100%;max-height:90vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--g3);border-radius:2px;margin:0 auto 1.25rem}
+.modal h3{font-size:17px;font-weight:700;margin-bottom:1.1rem;color:var(--g8)}
+.loading{text-align:center;padding:2.5rem 0}
+.spinner{width:40px;height:40px;border:3px solid var(--g3);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite;margin:0 auto 1.1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-msg{font-size:14px;color:var(--g6);font-weight:500}
+.loading-sub{font-size:12px;color:var(--g4);margin-top:.4rem}
+.diag-box{background:var(--accent-l);border-left:3px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;padding:.9rem 1rem;font-size:14px;color:var(--g8);line-height:1.65;margin-bottom:1.4rem}
+.res-section{margin-bottom:1.4rem}
+.res-section h3{font-size:13px;font-weight:700;color:var(--g6);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.75rem}
+.oport-card{background:var(--g0);border:1.5px solid var(--g3);border-radius:var(--radius);padding:.9rem 1rem;margin-bottom:.6rem}
+.oport-nome{font-size:14px;font-weight:600;margin-bottom:.35rem}
+.oport-sug{font-size:13px;color:var(--g6);line-height:1.55}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:100px;margin-right:5px;margin-bottom:5px}
+.badge-alto{background:var(--danger-l);color:var(--danger)}
+.badge-medio{background:var(--warn-l);color:var(--warn)}
+.badge-baixo{background:var(--success-l);color:var(--success)}
+.badge-tipo{background:var(--g2);color:var(--g6)}
+.efic-card{background:var(--success-l);border:1.5px solid #A7F3D0;border-radius:var(--radius);padding:.85rem 1rem;margin-bottom:.55rem}
+.efic-nome{font-size:14px;font-weight:600;color:var(--success);margin-bottom:.2rem}
+.efic-why{font-size:13px;color:#065F46;line-height:1.5}
+.passo-item{display:flex;gap:.65rem;align-items:flex-start;margin-bottom:.55rem}
+.passo-num{min-width:24px;height:24px;background:var(--accent);color:#fff;border-radius:50%;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.passo-text{font-size:13px;color:var(--g6);line-height:1.55}
+.encerrado{text-align:center;padding:3rem 1rem}
+.tag-hotel{display:inline-block;font-size:11px;padding:3px 8px;border-radius:100px;background:var(--accent-l);color:var(--accent);font-weight:600;margin-right:4px;margin-bottom:4px}
+.tag-matriz{display:inline-block;font-size:11px;padding:3px 8px;border-radius:100px;background:#F3E8FF;color:#7C3AED;font-weight:600;margin-right:4px;margin-bottom:4px}
+.unidade-item{display:flex;align-items:center;justify-content:space-between;padding:.75rem .9rem;border:1.5px solid var(--g3);border-radius:var(--radius);margin-bottom:.5rem;cursor:pointer;transition:all .15s;background:var(--g0)}
+.unidade-item:hover{border-color:var(--accent);background:var(--accent-l)}
+.unidade-item.respondida{background:var(--g1);cursor:default;opacity:.55;pointer-events:none}
+.u-nome{font-size:14px;font-weight:600}
+.u-tipo{font-size:11px;color:var(--g4);margin-top:2px}
+.check-icon{color:var(--success);font-size:16px}
+.section-label{font-size:12px;font-weight:700;color:var(--g4);text-transform:uppercase;letter-spacing:.05em;margin:1.1rem 0 .5rem}
+.progress-bar-wrap{background:var(--g2);border-radius:100px;height:6px;margin-bottom:.5rem;overflow:hidden}
+.progress-bar-fill{height:6px;background:var(--accent);border-radius:100px;transition:width .4s ease}
+.progress-label{font-size:12px;color:var(--g4);text-align:center;margin-bottom:1rem}
+.footer{text-align:center;font-size:11px;color:var(--g4);margin-top:2rem;line-height:1.5}
+.init-loading{text-align:center;padding:4rem 1rem}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">
+    <svg viewBox="0 0 24 24"><path d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.18L20 8.5v7L12 19.82 4 15.5v-7L12 4.18z"/></svg>
+  </div>
+  <div>
+    <div class="header-title">Falcon Hotéis</div>
+    <div class="header-sub">Mapeamento de processos com IA</div>
+  </div>
+</div>
+<div class="prog-wrap"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+
+<div class="container">
+
+  <!-- INIT: carregando -->
+  <div id="init-loading" class="init-loading">
+    <div class="spinner"></div>
+    <div class="loading-msg">Carregando...</div>
+  </div>
+
+  <!-- ERRO de configuração -->
+  <div id="init-error" style="display:none;text-align:center;padding:3rem 1rem">
+    <div style="font-size:32px;margin-bottom:.75rem">⚠️</div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:.4rem">Erro ao carregar</div>
+    <div style="font-size:13px;color:var(--g6)" id="init-error-msg">Verifique a conexão e tente novamente.</div>
+  </div>
+
+  <!-- STEP 1: Selecionar unidade -->
+  <div class="step" id="step1">
+    <div class="eyebrow">Passo 1 de 3</div>
+    <h2>Qual é a sua unidade?</h2>
+    <p class="sub">Selecione o hotel ou área da Matriz. Cada unidade pode preencher uma única vez.</p>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog-unidades" style="width:0%"></div></div>
+    <div class="progress-label" id="prog-label"></div>
+    <div id="lista-html"></div>
+  </div>
+
+  <!-- STEP 2: Identificação -->
+  <div class="step" id="step2">
+    <div class="eyebrow">Passo 2 de 3</div>
+    <h2>Quem está preenchendo?</h2>
+    <p class="sub">Informe seu nome e função para personalizar a análise.</p>
+    <div id="unidade-label" style="margin-bottom:1rem"></div>
+    <div class="field"><label>Seu nome</label><input type="text" id="nome" placeholder="Como prefere ser chamado(a)?"></div>
+    <div class="field"><label>Sua função</label><input type="text" id="funcao" placeholder="Ex: Gerente Geral, Recepção, Reservas..."></div>
+    <div class="err" id="err2">Preencha todos os campos para continuar.</div>
+    <button class="btn btn-primary" onclick="goStep(3)">Continuar →</button>
+    <div style="margin-top:.65rem"><button class="btn btn-ghost" onclick="goStep(1)">← Voltar</button></div>
+  </div>
+
+  <!-- STEP 3: Processos -->
+  <div class="step" id="step3">
+    <div class="eyebrow">Passo 3 de 3</div>
+    <h2>Seus processos manuais</h2>
+    <p class="sub">Adicione as tarefas que você faz de forma manual e repetitiva — todo dia, toda semana ou todo mês.</p>
+    <div id="lista-processos"></div>
+    <div class="add-area" onclick="openModal()"><span style="font-size:18px;vertical-align:-3px;margin-right:5px">＋</span>Adicionar processo</div>
+    <div class="err" id="err3">Adicione ao menos um processo para continuar.</div>
+    <button class="btn btn-primary" onclick="iniciarAnalise()">Analisar meus processos →</button>
+    <div style="margin-top:.65rem"><button class="btn btn-ghost" onclick="goStep(2)">← Voltar</button></div>
+  </div>
+
+  <!-- STEP 4: Resultado -->
+  <div class="step" id="step4">
+    <div id="loading-state" class="loading">
+      <div class="spinner"></div>
+      <div class="loading-msg" id="loading-msg">Analisando seus processos...</div>
+      <div class="loading-sub">Isso pode levar alguns segundos</div>
+    </div>
+    <div id="result-state" style="display:none">
+      <div class="eyebrow">Seu diagnóstico</div>
+      <h2 style="margin-bottom:.2rem">Análise personalizada</h2>
+      <p id="res-pessoa" style="font-size:13px;color:var(--g4);margin-bottom:1.1rem"></p>
+      <div class="diag-box" id="res-diag"></div>
+      <div class="res-section" id="sec-oport" style="display:none"><h3>🎯 Oportunidades identificadas</h3><div id="res-oport"></div></div>
+      <div class="res-section" id="sec-efic" style="display:none"><h3>✅ Processos já eficientes</h3><div id="res-efic"></div></div>
+      <div class="res-section"><h3>→ Próximos passos</h3><div id="res-passos"></div></div>
+      <div class="divider"></div>
+      <div id="save-status" style="text-align:center;font-size:13px;color:var(--g4);margin-bottom:.75rem"></div>
+    </div>
+    <div id="error-state" style="display:none;text-align:center;padding:2rem 0">
+      <div style="font-size:32px;margin-bottom:.75rem">⚠️</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:.4rem">Não foi possível gerar a análise</div>
+      <div style="font-size:13px;color:var(--g6);margin-bottom:1.25rem" id="error-msg">Verifique sua conexão e tente novamente.</div>
+      <button class="btn btn-ghost btn-sm" onclick="goStep(3)" style="margin:0 auto;display:block">← Voltar</button>
+    </div>
+  </div>
+
+  <!-- ENCERRADO -->
+  <div class="step" id="step-encerrado">
+    <div class="encerrado">
+      <div style="font-size:48px;margin-bottom:1rem">🔒</div>
+      <h2 style="margin-bottom:.5rem">Mapeamento encerrado</h2>
+      <p class="sub" style="margin-bottom:0">Todas as unidades já enviaram suas respostas. Obrigada pela participação!</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Adicionar processo</h3>
+    <div class="field"><label>Nome do processo *</label><input type="text" id="m-nome" placeholder="Ex: Preencher relatório semanal de ocupação"></div>
+    <div class="field"><label>Com que frequência? *</label>
+      <select id="m-freq">
+        <option value="">Selecione...</option>
+        <option>Diariamente</option><option>Várias vezes por semana</option>
+        <option>Semanalmente</option><option>Quinzenalmente</option><option>Mensalmente</option>
+      </select>
+    </div>
+    <div class="field"><label>Quanto tempo leva por vez? *</label>
+      <select id="m-tempo">
+        <option value="">Selecione...</option>
+        <option>Menos de 15 minutos</option><option>15 a 30 minutos</option>
+        <option>30 minutos a 1 hora</option><option>1 a 2 horas</option><option>Mais de 2 horas</option>
+      </select>
+    </div>
+    <div class="field"><label>Como você faz hoje?</label><textarea id="m-como" placeholder="Ex: Exporto os dados do sistema, copio para o Excel e envio por e-mail..."></textarea></div>
+    <div class="field"><label>Principal dificuldade</label><textarea id="m-dor" placeholder="Ex: Demorado, erro humano frequente, tenho que fazer em vários hotéis..."></textarea></div>
+    <div class="err" id="merr">Preencha os campos obrigatórios (*).</div>
+    <div class="btn-row">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()" style="flex:1">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="saveProcesso()" style="flex:2">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<p class="footer">Falcon Hotéis · Gestão Estratégica<br>Seus dados são armazenados com segurança e não são compartilhados.</p>
+
+<script>
+const SUPABASE_URL = 'https://meylgcgjwrqcnaimlnhu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_2PBZ2I5w3I9LrvYLkVs5NQ_7kEmjbrl';
+const TOTAL = 27;
+
+const HOTEIS = [
+  'ibis budget Patos de Minas','ibis budget Manhuacu','ibis Macae','ibis Styles Confins',
+  'ibis Budget Divinopolis','ibis Budget Itaperuna','ibis Budget Muriae','ibis Cuiaba Shopping',
+  'ibis Juiz de Fora','ibis Budget Barbacena','ibis Budget Petropoliss','3 Rios Plaza',
+  'Manhatan Porto Alegre by Mercure','ibis Styles Garanhuns','ibis budget Jaboatao',
+  'ibis Serra Talhada','Pousada Praia dos Carneiros','ibis Arcoverde','ibis Caruaru'
+];
+const MATRIZ = ['RI','Processos','Contas a Pagar','Contas a Receber','Conciliacoes','RH','Marketing','Novos Negocios'];
+
+let sb, apiKey = '', processos = [], unidade = '', tipo = '';
+
+async function init() {
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  try {
+    // Busca chave e respostas em paralelo
+    const [cfgResult, respResult] = await Promise.all([
+      sb.from('config').select('value').eq('key', 'anthropic_key').single(),
+      sb.from('respostas').select('unidade')
+    ]);
+
+    if (cfgResult.error || !cfgResult.data?.value) {
+      throw new Error('Chave de API não configurada no Supabase.');
+    }
+    apiKey = cfgResult.data.value;
+
+    el('init-loading').style.display = 'none';
+
+    const feitas = new Set((respResult.data || []).map(r => r.unidade));
+    if (feitas.size >= TOTAL) { setStep('encerrado'); return; }
+
+    renderUnidades(feitas);
+    setStep(1);
+  } catch(e) {
+    el('init-loading').style.display = 'none';
+    el('init-error').style.display = 'block';
+    el('init-error-msg').textContent = e.message || 'Erro ao conectar. Tente novamente.';
+  }
+}
+
+function renderUnidades(feitas) {
+  const pct = Math.round((feitas.size / TOTAL) * 100);
+  el('prog-unidades').style.width = pct + '%';
+  el('prog-label').textContent = feitas.size + ' de ' + TOTAL + ' unidades já responderam';
+
+  let html = '<div class="section-label">Hotéis</div>';
+  HOTEIS.forEach(h => {
+    const f = feitas.has(h);
+    html += `<div class="unidade-item${f ? ' respondida' : ''}" ${f ? '' : `onclick="sel('${h.replace(/'/g,"\\'")}','hotel')"`}>
+      <div><div class="u-nome">${esc(h)}</div><div class="u-tipo"><span class="tag-hotel">Hotel</span></div></div>
+      ${f ? '<span class="check-icon">✓</span>' : '<span style="color:var(--g4);font-size:13px">→</span>'}
+    </div>`;
+  });
+
+  html += '<div class="section-label" style="margin-top:1.1rem">Matriz</div>';
+  MATRIZ.forEach(m => {
+    const f = feitas.has(m);
+    html += `<div class="unidade-item${f ? ' respondida' : ''}" ${f ? '' : `onclick="sel('${m.replace(/'/g,"\\'")}','matriz')"`}>
+      <div><div class="u-nome">${esc(m)}</div><div class="u-tipo"><span class="tag-matriz">Matriz</span></div></div>
+      ${f ? '<span class="check-icon">✓</span>' : '<span style="color:var(--g4);font-size:13px">→</span>'}
+    </div>`;
+  });
+
+  el('lista-html').innerHTML = html;
+}
+
+function sel(nome, t) {
+  unidade = nome; tipo = t;
+  const cls = t === 'hotel' ? 'tag-hotel' : 'tag-matriz';
+  const label = t === 'hotel' ? 'Hotel' : 'Matriz';
+  el('unidade-label').innerHTML = `<div style="background:var(--g1);border:1.5px solid var(--g3);border-radius:var(--radius);padding:.65rem .9rem;font-size:14px;font-weight:600"><span class="${cls}">${label}</span> ${esc(nome)}</div>`;
+  setStep(2);
+}
+
+function setStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('step' + n);
+  if (target) target.classList.add('active');
+  window.scrollTo(0, 0);
+  const pct = { 1: 15, 2: 40, 3: 70, 4: 100, 'encerrado': 100 };
+  el('prog').style.width = (pct[n] || 0) + '%';
+}
+
+function goStep(n) {
+  if (n === 3) {
+    if (!val('nome') || !val('funcao')) { show('err2'); return; }
+    hide('err2');
+  }
+  setStep(n);
+}
+
+function openModal() {
+  ['m-nome','m-como','m-dor'].forEach(id => el(id).value = '');
+  el('m-freq').value = ''; el('m-tempo').value = ''; hide('merr');
+  el('modal').classList.add('open');
+  setTimeout(() => el('m-nome').focus(), 100);
+}
+function closeModal() { el('modal').classList.remove('open'); }
+el('modal').addEventListener('click', e => { if (e.target === el('modal')) closeModal(); });
+
+function saveProcesso() {
+  const nome = val('m-nome'), freq = val('m-freq'), tempo = val('m-tempo');
+  if (!nome || !freq || !tempo) { show('merr'); return; }
+  processos.push({ nome, freq, tempo, como: val('m-como'), dor: val('m-dor') });
+  renderProcessos(); closeModal();
+}
+function removeProcesso(i) { processos.splice(i, 1); renderProcessos(); }
+function renderProcessos() {
+  el('lista-processos').innerHTML = processos.map((p, i) => `
+    <div class="card">
+      <button class="card-remove" onclick="removeProcesso(${i})">×</button>
+      <div class="card-title">${esc(p.nome)}</div>
+      <div class="card-sub">${esc(p.freq)} · ${esc(p.tempo)}</div>
+    </div>`).join('');
+}
+
+function iniciarAnalise() {
+  if (processos.length === 0) { show('err3'); return; }
+  hide('err3'); setStep(4); analisar();
+}
+
+async function analisar() {
+  el('loading-state').style.display = 'block';
+  el('result-state').style.display = 'none';
+  el('error-state').style.display = 'none';
+  const nome = val('nome'), funcao = val('funcao');
+  const msgs = ['Analisando seus processos...','Identificando oportunidades...','Calculando impacto...','Montando seu diagnostico...'];
+  let mi = 0;
+  const lel = el('loading-msg');
+  const iv = setInterval(() => { mi = (mi+1) % msgs.length; lel.textContent = msgs[mi]; }, 2000);
+
+  const prompt = `Voce e um especialista em eficiencia operacional para o setor hoteleiro. Analise os processos abaixo e retorne SOMENTE JSON valido, sem texto antes ou depois.
+
+Colaborador: ${nome} | Funcao: ${funcao} | Unidade: ${unidade}
+
+Processos:
+${processos.map((p,i) => `[${i+1}] ${p.nome}\n  Frequencia: ${p.freq}\n  Tempo: ${p.tempo}\n  Como faz: ${p.como||'nao informado'}\n  Dificuldade: ${p.dor||'nao informada'}`).join('\n\n')}
+
+JSON esperado:
+{
+  "diagnostico": "2-3 frases para ${nome}, contextualizando o cenario e potencial, tom acolhedor",
+  "oportunidades": [{"processo":"nome","impacto":"alto|medio|baixo","tipo":"automacao|melhoria|padronizacao|eliminacao","sugestao":"1-2 frases praticas"}],
+  "processos_eficientes": [{"processo":"nome","motivo":"1 frase"}],
+  "proximos_passos": ["passo 1","passo 2","passo 3"]
+}
+
+Impacto: alto=frequente E demorado(30min+); medio=frequente OU demorado; baixo=pontual e rapido. Max 2 eficientes. Responda em portugues.`;
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1200, messages: [{ role: 'user', content: prompt }] })
+    });
+    clearInterval(iv);
+    if (!r.ok) { const e = await r.json().catch(() => {}); throw new Error(e?.error?.message || 'HTTP ' + r.status); }
+    const data = await r.json();
+    const raw = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const res = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    renderResult(res, nome, funcao);
+    salvar(res, nome, funcao);
+  } catch(e) {
+    clearInterval(iv);
+    el('loading-state').style.display = 'none';
+    el('error-state').style.display = 'block';
+    el('error-msg').textContent = e.message || 'Erro desconhecido.';
+  }
+}
+
+function renderResult(res, nome, funcao) {
+  el('loading-state').style.display = 'none';
+  el('result-state').style.display = 'block';
+  el('res-pessoa').textContent = nome + ' · ' + funcao + ' · ' + unidade;
+  el('res-diag').textContent = res.diagnostico || '';
+  if (res.oportunidades?.length) {
+    el('sec-oport').style.display = 'block';
+    el('res-oport').innerHTML = res.oportunidades.map(o => `
+      <div class="oport-card">
+        <div class="oport-nome">${esc(o.processo)}</div>
+        <div style="margin-bottom:.4rem">
+          <span class="badge badge-${o.impacto}">${o.impacto==='alto'?'↑ Alto impacto':o.impacto==='medio'?'→ Médio impacto':'↓ Baixo impacto'}</span>
+          <span class="badge badge-tipo">${esc(o.tipo)}</span>
+        </div>
+        <div class="oport-sug">${esc(o.sugestao)}</div>
+      </div>`).join('');
+  }
+  if (res.processos_eficientes?.length) {
+    el('sec-efic').style.display = 'block';
+    el('res-efic').innerHTML = res.processos_eficientes.map(e => `
+      <div class="efic-card">
+        <div class="efic-nome">${esc(e.processo)}</div>
+        <div class="efic-why">${esc(e.motivo)}</div>
+      </div>`).join('');
+  }
+  el('res-passos').innerHTML = (res.proximos_passos || []).map((p, i) => `
+    <div class="passo-item">
+      <div class="passo-num">${i+1}</div>
+      <div class="passo-text">${esc(p)}</div>
+    </div>`).join('');
+}
+
+async function salvar(analise, nome, funcao) {
+  const s = el('save-status');
+  s.textContent = 'Salvando resposta...';
+  try {
+    await sb.from('respostas').insert({ unidade, tipo, respondente: nome, funcao, processos, analise });
+    s.textContent = 'Resposta salva com sucesso.';
+    s.style.color = 'var(--success)';
+  } catch(e) {
+    s.textContent = 'Não foi possível salvar. Tire um print da sua análise.';
+    s.style.color = 'var(--warn)';
+  }
+}
+
+function el(id) { return document.getElementById(id); }
+function val(id) { return el(id).value.trim(); }
+function show(id) { el(id).style.display = 'block'; }
+function hide(id) { el(id).style.display = 'none'; }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+init();
+</script>
+</body>
+</html>
