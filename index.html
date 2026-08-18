@@ -360,7 +360,7 @@ async function analisar() {
   const lel = el('loading-msg');
   const iv = setInterval(() => { mi = (mi+1) % msgs.length; lel.textContent = msgs[mi]; }, 2000);
 
-  const prompt = `Voce e um especialista em eficiencia operacional para o setor hoteleiro. Analise os processos abaixo e retorne SOMENTE JSON valido, sem texto antes ou depois.
+  const prompt = `Voce esta explicando para um Gerente Geral de hotel ou um profissional da Matriz da rede (areas como RH, Marketing, Contas a Pagar, Contas a Receber, Conciliacoes, Processos, Novos Negocios) como ele pode facilitar processos do dia a dia. O publico varia entre profissionais juniores e seniores, entao use linguagem clara e direta, sem jargao de consultoria (evite termos soltos como "automatizar", "padronizar", "otimizar" sem explicar o que significam na pratica). Sempre que sugerir algo, explique em termos concretos o que a pessoa faria diferente. Analise os processos abaixo e retorne SOMENTE JSON valido, sem texto antes ou depois.
 
 Colaborador: ${nome} | Funcao: ${funcao} | Unidade: ${unidade}
 
@@ -369,13 +369,13 @@ ${processos.map((p,i) => `[${i+1}] ${p.nome}\n  Frequencia: ${p.freq}\n  Tempo: 
 
 JSON esperado:
 {
-  "diagnostico": "2-3 frases para ${nome}, contextualizando o cenario e potencial, tom acolhedor",
-  "oportunidades": [{"processo":"nome","impacto":"alto|medio|baixo","tipo":"automacao|melhoria|padronizacao|eliminacao","sugestao":"1-2 frases praticas"}],
+  "diagnostico": "2-3 frases para ${nome}, em tom profissional mas acessivel, contextualizando o cenario e potencial",
+  "oportunidades": [{"processo":"nome","impacto":"alto|medio|baixo","tipo":"Mais rapido|Menos erro|Menos retrabalho|Menos trabalho manual","sugestao":"1-2 frases praticas, dizendo exatamente o que a pessoa faria diferente no lugar do que faz hoje"}],
   "processos_eficientes": [{"processo":"nome","motivo":"1 frase"}],
-  "proximos_passos": ["passo 1","passo 2","passo 3"]
+  "proximos_passos": ["passo 1, concreto e claro","passo 2","passo 3"]
 }
 
-Impacto: alto=frequente E demorado(30min+); medio=frequente OU demorado; baixo=pontual e rapido. Max 2 eficientes. Responda em portugues.`;
+Impacto: alto=frequente E demorado(30min+); medio=frequente OU demorado; baixo=pontual e rapido. Max 2 eficientes. Responda em portugues, com frases claras e diretas, sem jargao desnecessario.`;
 
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
