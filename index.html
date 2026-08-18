@@ -167,7 +167,8 @@ h2{font-size:20px;font-weight:700;color:var(--g8);letter-spacing:-.02em;margin-b
       <div class="eyebrow">Seu diagnóstico</div>
       <h2 style="margin-bottom:.2rem">Análise personalizada</h2>
       <p id="res-pessoa" style="font-size:13px;color:var(--g4);margin-bottom:1.1rem"></p>
-      <div class="diag-box" id="res-diag"></div>
+           <div class="diag-box" id="res-diag"></div>
+      <div style="background:var(--brand);color:#fff;border-radius:var(--radius);padding:.85rem 1rem;font-size:13px;font-weight:600;text-align:center;margin-bottom:1.4rem;line-height:1.5">⚠️ IA em processo quebrado só quebra mais rápido.<br>Automatize processos eficientes.</div>
       <div class="res-section" id="sec-oport" style="display:none"><h3>🎯 Oportunidades identificadas</h3><div id="res-oport"></div></div>
       <div class="res-section" id="sec-efic" style="display:none"><h3>✅ Processos já eficientes</h3><div id="res-efic"></div></div>
       <div class="res-section"><h3>→ Próximos passos</h3><div id="res-passos"></div></div>
@@ -213,8 +214,17 @@ h2{font-size:20px;font-weight:700;color:var(--g8);letter-spacing:-.02em;margin-b
         <option>30 minutos a 1 hora</option><option>1 a 2 horas</option><option>Mais de 2 horas</option>
       </select>
     </div>
-    <div class="field"><label>Como você faz hoje?</label><textarea id="m-como" placeholder="Ex: Exporto os dados do sistema, copio para o Excel e envio por e-mail..."></textarea></div>
+        <div class="field"><label>Como você faz hoje?</label><textarea id="m-como" placeholder="Ex: Exporto os dados do sistema, copio para o Excel e envio por e-mail..."></textarea></div>
+    <div class="field"><label>Depende de uma pessoa específica pra funcionar?</label>
+      <select id="m-dependencia">
+        <option value="">Selecione...</option>
+        <option>Só uma pessoa sabe fazer</option>
+        <option>Mais de uma, mas nem todo mundo</option>
+        <option>Qualquer um da equipe sabe fazer</option>
+      </select>
+    </div>
     <div class="field"><label>Principal dificuldade</label><textarea id="m-dor" placeholder="Ex: Demorado, erro humano frequente, tenho que fazer em vários hotéis..."></textarea></div>
+    <div class="field"><label>Tem alguma parte que você acha que nem deveria existir, mas nunca foi questionada?</label><textarea id="m-questionavel" placeholder="Ex: A gente preenche essa planilha só porque sempre foi assim, nem sei pra que serve mais... (opcional)"></textarea></div>
     <div class="err" id="merr">Preencha os campos obrigatórios (*).</div>
     <div class="btn-row">
       <button class="btn btn-ghost btn-sm" onclick="closeModal()" style="flex:1">Cancelar</button>
@@ -321,8 +331,8 @@ function goStep(n) {
 }
 
 function openModal() {
-  ['m-nome','m-como','m-dor'].forEach(id => el(id).value = '');
-  el('m-freq').value = ''; el('m-tempo').value = ''; hide('merr');
+  ['m-nome','m-como','m-dor','m-questionavel'].forEach(id => el(id).value = '');
+  el('m-freq').value = ''; el('m-tempo').value = ''; el('m-dependencia').value = ''; hide('merr');
   el('modal').classList.add('open');
   setTimeout(() => el('m-nome').focus(), 100);
 }
@@ -332,7 +342,7 @@ el('modal').addEventListener('click', e => { if (e.target === el('modal')) close
 function saveProcesso() {
   const nome = val('m-nome'), freq = val('m-freq'), tempo = val('m-tempo');
   if (!nome || !freq || !tempo) { show('merr'); return; }
-  processos.push({ nome, freq, tempo, como: val('m-como'), dor: val('m-dor') });
+  processos.push({ nome, freq, tempo, como: val('m-como'), dependencia: val('m-dependencia'), dor: val('m-dor'), questionavel: val('m-questionavel') });
   renderProcessos(); closeModal();
 }
 function removeProcesso(i) { processos.splice(i, 1); renderProcessos(); }
@@ -360,22 +370,24 @@ async function analisar() {
   const lel = el('loading-msg');
   const iv = setInterval(() => { mi = (mi+1) % msgs.length; lel.textContent = msgs[mi]; }, 2000);
 
-  const prompt = `Voce esta explicando para um Gerente Geral de hotel ou um profissional da Matriz da rede (areas como RH, Marketing, Contas a Pagar, Contas a Receber, Conciliacoes, Processos, Novos Negocios) como ele pode facilitar processos do dia a dia. O publico varia entre profissionais juniores e seniores, entao use linguagem clara e direta, sem jargao de consultoria (evite termos soltos como "automatizar", "padronizar", "otimizar" sem explicar o que significam na pratica). Sempre que sugerir algo, explique em termos concretos o que a pessoa faria diferente. Analise os processos abaixo e retorne SOMENTE JSON valido, sem texto antes ou depois.
+   const prompt = `Voce esta explicando para um Gerente Geral de hotel ou um profissional da Matriz da rede (areas como RH, Marketing, Contas a Pagar, Contas a Receber, Conciliacoes, Processos, Novos Negocios) se os processos manuais dele tem uma base solida antes de pensar em automatizar. O publico varia entre profissionais juniores e seniores, entao use linguagem clara e direta, sem jargao de consultoria.
+
+Regra central: antes de sugerir qualquer automacao, avalie a FUNDACAO do processo. Um processo com fundacao fragil (depende de uma unica pessoa, tem etapas que ninguem questiona, ou nao tem padrao nenhum) NAO deve receber sugestao de automacao — automatizar um processo quebrado so faz ele quebrar mais rapido. Nesse caso, a sugestao deve ser sobre o que consertar ou simplificar primeiro, nunca sobre ferramenta ou automacao. So processos com fundacao solida ou razoavelmente solida devem receber sugestao pratica de automacao.
 
 Colaborador: ${nome} | Funcao: ${funcao} | Unidade: ${unidade}
 
 Processos:
-${processos.map((p,i) => `[${i+1}] ${p.nome}\n  Frequencia: ${p.freq}\n  Tempo: ${p.tempo}\n  Como faz: ${p.como||'nao informado'}\n  Dificuldade: ${p.dor||'nao informada'}`).join('\n\n')}
+${processos.map((p,i) => `[${i+1}] ${p.nome}\n  Frequencia: ${p.freq}\n  Tempo: ${p.tempo}\n  Como faz: ${p.como||'nao informado'}\n  Depende de pessoa especifica: ${p.dependencia||'nao informado'}\n  Dificuldade: ${p.dor||'nao informada'}\n  Parte questionavel/nunca questionada: ${p.questionavel||'nao informado'}`).join('\n\n')}
 
 JSON esperado:
 {
-  "diagnostico": "2-3 frases para ${nome}, em tom profissional mas acessivel, contextualizando o cenario e potencial",
-  "oportunidades": [{"processo":"nome","impacto":"alto|medio|baixo","tipo":"Mais rapido|Menos erro|Menos retrabalho|Menos trabalho manual","sugestao":"1-2 frases praticas, dizendo exatamente o que a pessoa faria diferente no lugar do que faz hoje"}],
+  "diagnostico": "2-3 frases para ${nome}, em tom profissional mas acessivel, contextualizando quantos processos tem fundacao fragil vs solida",
+  "oportunidades": [{"processo":"nome","fundacao":"solida|instavel|fragil","motivo_fundacao":"1 frase direta explicando por que a fundacao esta nesse nivel","impacto":"alto|medio|baixo","sugestao":"se fundacao solida ou instavel: 1-2 frases praticas sobre como automatizar. Se fundacao fragil: 1-2 frases sobre o que ajustar antes de automatizar, sem sugerir ferramenta"}],
   "processos_eficientes": [{"processo":"nome","motivo":"1 frase"}],
   "proximos_passos": ["passo 1, concreto e claro","passo 2","passo 3"]
 }
 
-Impacto: alto=frequente E demorado(30min+); medio=frequente OU demorado; baixo=pontual e rapido. Max 2 eficientes. Responda em portugues, com frases claras e diretas, sem jargao desnecessario.`;
+Impacto: alto=frequente E demorado(30min+); medio=frequente OU demorado; baixo=pontual e rapido. Fundacao fragil = depende de 1 pessoa OU tem parte questionavel relevante OU sem padrao nenhum. Fundacao instavel = depende de poucas pessoas OU tem alguma inconsistencia leve. Fundacao solida = qualquer um sabe fazer E logica clara. Max 2 eficientes. Responda em portugues, com frases claras, diretas e um pouco provocativas — o objetivo e fazer a pessoa refletir se o processo dela e bom o suficiente pra merecer automacao.`;
 
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -408,17 +420,21 @@ function renderResult(res, nome, funcao) {
   el('result-state').style.display = 'block';
   el('res-pessoa').textContent = nome + ' · ' + funcao + ' · ' + unidade;
   el('res-diag').textContent = res.diagnostico || '';
-  if (res.oportunidades?.length) {
+   if (res.oportunidades?.length) {
     el('sec-oport').style.display = 'block';
-    el('res-oport').innerHTML = res.oportunidades.map(o => `
+    el('res-oport').innerHTML = res.oportunidades.map(o => {
+      const fundBadge = o.fundacao === 'solida' ? '🟢 Base sólida' : o.fundacao === 'instavel' ? '🟡 Base ok, mas com rachadura' : '🔴 Base frágil';
+      const fundClass = o.fundacao === 'solida' ? 'badge-baixo' : o.fundacao === 'instavel' ? 'badge-medio' : 'badge-alto';
+      const sugLabel = o.fundacao === 'fragil' ? '🔧 Antes de automatizar, ajusta isso:' : '🚀 Pronto pra automatizar:';
+      return `
       <div class="oport-card">
         <div class="oport-nome">${esc(o.processo)}</div>
-        <div style="margin-bottom:.4rem">
-          <span class="badge badge-${o.impacto}">${o.impacto==='alto'?'↑ Alto impacto':o.impacto==='medio'?'→ Médio impacto':'↓ Baixo impacto'}</span>
-          <span class="badge badge-tipo">${esc(o.tipo)}</span>
-        </div>
+        <div style="margin-bottom:.5rem"><span class="badge ${fundClass}">${fundBadge}</span></div>
+        <div class="oport-sug" style="margin-bottom:.6rem;color:var(--g6)">${esc(o.motivo_fundacao||'')}</div>
+        <div style="font-size:12px;font-weight:700;color:var(--g6);text-transform:uppercase;letter-spacing:.03em;margin-bottom:.3rem">${sugLabel}</div>
         <div class="oport-sug">${esc(o.sugestao)}</div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
   if (res.processos_eficientes?.length) {
     el('sec-efic').style.display = 'block';
