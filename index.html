@@ -216,10 +216,11 @@ h2{font-size:20px;font-weight:700;color:var(--g8);letter-spacing:-.02em;margin-b
     </div>
         <div class="field"><label>Como você faz hoje?</label><textarea id="m-como" placeholder="Ex: Exporto os dados do sistema, copio para o Excel e envio por e-mail..."></textarea></div>
     <div class="field"><label>Depende de uma pessoa específica pra funcionar?</label>
-      <select id="m-dependencia">
+     <select id="m-dependencia">
         <option value="">Selecione...</option>
-        <option>Só uma pessoa sabe fazer</option>
-        <option>Mais de uma, mas nem todo mundo</option>
+        <option>Só uma pessoa sabe fazer — o conhecimento está só na cabeça dela</option>
+        <option>Só uma pessoa tem acesso ao sistema/ferramenta, mas o processo em si é simples</option>
+        <option>Mais de uma pessoa, mas nem todo mundo</option>
         <option>Qualquer um da equipe sabe fazer</option>
       </select>
     </div>
@@ -387,7 +388,7 @@ JSON esperado:
   "proximos_passos": ["passo 1, concreto e claro","passo 2","passo 3"]
 }
 
-Impacto: alto=frequente E demorado(30min+); medio=frequente OU demorado; baixo=pontual e rapido. Fundacao fragil = depende de 1 pessoa OU tem parte questionavel relevante OU sem padrao nenhum. Fundacao instavel = depende de poucas pessoas OU tem alguma inconsistencia leve. Fundacao solida = qualquer um sabe fazer E logica clara. Max 2 eficientes. Responda em portugues, com frases claras, diretas e um pouco provocativas — o objetivo e fazer a pessoa refletir se o processo dela e bom o suficiente pra merecer automacao.`;
+Impacto: alto=frequente E demorado(30min+); medio=frequente OU demorado; baixo=pontual e rapido. IMPORTANTE - diferencie o TIPO de dependencia de pessoa: "so uma pessoa SABE fazer" (conhecimento concentrado, tribal) e um sinal real de fragilidade. Ja "so uma pessoa TEM ACESSO" a um sistema/ferramenta (mas o processo em si e simples e claro) NAO e fragilidade do processo, e uma barreira de acesso/permissao — trate como fundacao instavel, nao fragil, e a sugestao nesse caso deve mencionar liberar acesso a mais pessoas como pre-requisito, podendo seguir com a automacao em paralelo. Fundacao fragil = so uma pessoa SABE fazer (conhecimento) OU tem parte questionavel relevante OU sem padrao nenhum. Fundacao instavel = restricao de ACESSO a ferramenta apesar do processo ser simples, OU depende de poucas pessoas, OU tem alguma inconsistencia leve. Fundacao solida = qualquer um sabe fazer E logica clara, sem restricao de acesso. Max 2 eficientes. Responda em portugues, com frases claras, diretas e um pouco provocativas — o objetivo e fazer a pessoa refletir se o processo dela e bom o suficiente pra merecer automacao.`;
 
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
